@@ -1,0 +1,9 @@
+aws sts get-caller-identity  # get the role ARN
+aws iam list-attached-role-policies --role-name ROLE_NAME
+aws iam list-role-policies --role-name ROLE_NAME  # inline policies
+
+AmazonEKSClusterPolicy
+AmazonEKSWorkerNodePolicy
+AmazonEKS_CNI_Policy
+AmazonEC2ContainerRegistryReadOnly
+
