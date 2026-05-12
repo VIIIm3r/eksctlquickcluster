@@ -1,0 +1,71 @@
+Step 1 — create the script file
+
+cat > create-cluster.sh << 'EOF'
+#!/bin/bash
+
+# Variables
+CLUSTER_NAME="my-cluster"
+REGION="us-east-1"
+K8S_VERSION="1.30"
+NODE_TYPE="t3.medium"
+NODE_COUNT=3
+MIN_NODES=2
+MAX_NODES=5
+
+# Create EKS cluster
+eksctl create cluster \
+  --name $CLUSTER_NAME \
+  --region $REGION \
+  --version $K8S_VERSION \
+  --nodegroup-name standard-nodes \
+  --node-type $NODE_TYPE \
+  --nodes $NODE_COUNT \
+  --nodes-min $MIN_NODES \
+  --nodes-max $MAX_NODES \
+  --managed \
+  --with-oidc \
+  --ssh-access \
+  --ssh-public-key ~/.ssh/id_rsa.pub \
+  --full-ecr-access \
+  --asg-access \
+  --external-dns-access \
+  --appmesh-access \
+  --alb-ingress-access
+
+echo "Verifying cluster..."
+eksctl get cluster --name $CLUSTER_NAME --region $REGION
+
+echo "Updating kubeconfig..."
+aws eks update-kubeconfig --name $CLUSTER_NAME --region $REGION
+
+echo "Checking nodes..."
+kubectl get nodes
+EOF
+
+
+Step 2 — install eksctl (not pre-installed in CloudShell)
+
+curl --silent --location \
+  "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_Linux_amd64.tar.gz" \
+  | tar xz -C /tmp
+sudo mv /tmp/eksctl /usr/local/bin
+eksctl version
+
+
+
+Step 3 handle the SSH key (CloudShell won't have one by default)
+
+Either generate one:
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa -N ""
+
+Or edit the script to remove SSH access if you don't need node-level SSH:
+sed -i '/--ssh-access/d' create-cluster.sh
+sed -i '/--ssh-public-key/d' create-cluster.sh
+
+
+
+Step 4 — make it executable and run it
+
+chmod +x create-cluster.sh
+./create-cluster.sh
+
