@@ -1,0 +1,42 @@
+#!/bin/bash
+
+# Variables
+CLUSTER_NAME="my-cluster"
+REGION="us-east-1"
+K8S_VERSION="1.30"
+NODE_TYPE="t3.medium"
+NODE_COUNT=3
+MIN_NODES=2
+MAX_NODES=5
+
+# Create EKS cluster
+eksctl create cluster \
+  --name $CLUSTER_NAME \
+  --region $REGION \
+  --version $K8S_VERSION \
+  --nodegroup-name standard-nodes \
+  --node-type $NODE_TYPE \
+  --nodes $NODE_COUNT \
+  --nodes-min $MIN_NODES \
+  --nodes-max $MAX_NODES \
+  --managed \
+  --with-oidc \
+  --ssh-access \
+  --ssh-public-key ~/.ssh/id_rsa.pub \
+  --full-ecr-access \
+  --asg-access \
+  --external-dns-access \
+  --appmesh-access \
+  --alb-ingress-access
+
+# Verify cluster is up
+echo "Verifying cluster..."
+eksctl get cluster --name $CLUSTER_NAME --region $REGION
+
+# Update kubeconfig
+echo "Updating kubeconfig..."
+aws eks update-kubeconfig --name $CLUSTER_NAME --region $REGION
+
+# Verify nodes are ready
+echo "Checking nodes..."
+kubectl get nodes
